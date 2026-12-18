@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Delete
@@ -27,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,7 +44,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 
-
 @ExperimentalMaterial3Api
 @Composable
 fun StartView(
@@ -57,28 +54,31 @@ fun StartView(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = "MLCChat", color = MaterialTheme.colorScheme.onPrimary) },
+                title = { Text(text = "Локальный ИИ", color = MaterialTheme.colorScheme.onPrimary) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primary)
             )
         },
         modifier = Modifier.pointerInput(Unit) {
-            detectTapGestures(onTap = {
-                localFocusManager.clearFocus()
-            })
+            detectTapGestures(onTap = { localFocusManager.clearFocus() })
         }
-    )
-    { paddingValues ->
+    ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
                 .padding(horizontal = 10.dp)
         ) {
-            Text(text = "Model List", modifier = Modifier.padding(top = 10.dp))
-            LazyColumn() {
-                items(items = appViewModel.modelList,
-                    key = { modelState -> modelState.id }
-                ) { modelState ->
+            Text(
+                text = "Модель на устройстве",
+                modifier = Modifier.padding(top = 10.dp)
+            )
+            Text(
+                text = "После первой загрузки модель работает без интернета.",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+            )
+            LazyColumn {
+                items(items = appViewModel.modelList, key = { modelState -> modelState.id }) { modelState ->
                     ModelView(
                         navController = navController,
                         modelState = modelState,
@@ -105,14 +105,14 @@ fun AlertDialog(
     error: String,
 ) {
     AlertDialog(
-        title = { Text(text = "Error") },
+        title = { Text(text = "Ошибка") },
         text = { Text(text = error) },
         onDismissRequest = { onDismissRequest() },
         confirmButton = {
-            TextButton(onClick = { onConfirmation() }) { Text("Copy") }
+            TextButton(onClick = { onConfirmation() }) { Text("Копировать") }
         },
         dismissButton = {
-            TextButton(onClick = { onDismissRequest() }) { Text("Dismiss") }
+            TextButton(onClick = { onDismissRequest() }) { Text("Закрыть") }
         }
     )
 }
@@ -126,50 +126,32 @@ fun ModelView(
     var isDeletingModel by rememberSaveable { mutableStateOf(false) }
     Column(
         verticalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
-            .wrapContentHeight()
+        modifier = Modifier.wrapContentHeight()
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .wrapContentHeight()
+            modifier = Modifier.fillMaxWidth().wrapContentHeight()
         ) {
             Text(
-                text = modelState.modelConfig.modelId,
+                text = "Qwen 3 · 1,7 млрд параметров",
                 textAlign = TextAlign.Left,
-                modifier = Modifier
-                    .wrapContentHeight()
-                    .weight(8f)
+                modifier = Modifier.wrapContentHeight().weight(8f)
             )
-            Divider(
-                modifier = Modifier
-                    .height(20.dp)
-                    .width(1.dp)
-            )
+            Divider(modifier = Modifier.height(20.dp).width(1.dp))
             if (modelState.modelInitState.value == ModelInitState.Paused) {
                 IconButton(
-                    onClick = { modelState.handleStart() }, modifier = Modifier
-                        .aspectRatio(1f)
-                        .weight(1f)
+                    onClick = { modelState.handleStart() },
+                    modifier = Modifier.aspectRatio(1f).weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Download,
-                        contentDescription = "start downloading",
-                    )
+                    Icon(Icons.Outlined.Download, contentDescription = "Скачать модель")
                 }
-
             } else if (modelState.modelInitState.value == ModelInitState.Downloading) {
                 IconButton(
-                    onClick = { modelState.handlePause() }, modifier = Modifier
-                        .aspectRatio(1f)
-                        .weight(1f)
+                    onClick = { modelState.handlePause() },
+                    modifier = Modifier.aspectRatio(1f).weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Pause,
-                        contentDescription = "pause downloading",
-                    )
+                    Icon(Icons.Outlined.Pause, contentDescription = "Приостановить загрузку")
                 }
             } else if (modelState.modelInitState.value == ModelInitState.Finished) {
                 IconButton(
@@ -178,25 +160,17 @@ fun ModelView(
                         navController.navigate("chat")
                     },
                     enabled = appViewModel.chatState.interruptable(),
-                    modifier = Modifier
-                        .aspectRatio(1f)
-                        .weight(1f)
+                    modifier = Modifier.aspectRatio(1f).weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Chat,
-                        contentDescription = "start chatting",
-                    )
+                    Icon(Icons.Outlined.Chat, contentDescription = "Открыть чат")
                 }
             } else {
                 IconButton(
-                    enabled = false, onClick = {}, modifier = Modifier
-                        .aspectRatio(1f)
-                        .weight(1f)
+                    enabled = false,
+                    onClick = {},
+                    modifier = Modifier.aspectRatio(1f).weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Schedule,
-                        contentDescription = "pending",
-                    )
+                    Icon(Icons.Outlined.Schedule, contentDescription = "Подготовка")
                 }
             }
             if (modelState.modelInitState.value == ModelInitState.Downloading ||
@@ -205,13 +179,11 @@ fun ModelView(
             ) {
                 IconButton(
                     onClick = { isDeletingModel = true },
-                    modifier = Modifier
-                        .aspectRatio(1f)
-                        .weight(1f)
+                    modifier = Modifier.aspectRatio(1f).weight(1f)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Delete,
-                        contentDescription = "start downloading",
+                        Icons.Outlined.Delete,
+                        contentDescription = "Удалить модель",
                         tint = MaterialTheme.colorScheme.error
                     )
                 }
@@ -225,24 +197,22 @@ fun ModelView(
             Row(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight()
+                modifier = Modifier.fillMaxWidth().wrapContentHeight()
             ) {
                 TextButton(onClick = { isDeletingModel = false }) {
-                    Text(text = "cancel")
+                    Text("Отмена")
                 }
                 TextButton(onClick = {
                     isDeletingModel = false
                     modelState.handleClear()
                 }) {
-                    Text(text = "clear data", color = MaterialTheme.colorScheme.error)
+                    Text("Очистить данные", color = MaterialTheme.colorScheme.error)
                 }
                 TextButton(onClick = {
                     isDeletingModel = false
                     modelState.handleDelete()
                 }) {
-                    Text(text = "delete model", color = MaterialTheme.colorScheme.error)
+                    Text("Удалить модель", color = MaterialTheme.colorScheme.error)
                 }
             }
         }
