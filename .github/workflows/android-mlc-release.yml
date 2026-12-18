@@ -1,0 +1,145 @@
+name: MLC Android Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "android/MLCChat/**"
+      - ".github/workflows/android-mlc-release.yml"
+      - "3rdparty/**"
+      - "python/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mlc-android-release
+  cancel-in-progress: false
+
+jobs:
+  build-android-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Checkout fork with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Check release signing credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing repository secret: $name"
+              exit 1
+            fi
+          done
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/mlc-android-release.jks"
+          test -s "$RUNNER_TEMP/mlc-android-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/mlc-android-release.jks" >> "$GITHUB_ENV"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK and CMake
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.11718014" "cmake;3.22.1"
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/27.0.11718014" >> "$GITHUB_ENV"
+          echo "TVM_SOURCE_DIR=$GITHUB_WORKSPACE/3rdparty/tvm" >> "$GITHUB_ENV"
+          echo "MLC_LLM_SOURCE_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          echo "TVM_NDK_CC=$ANDROID_HOME/ndk/27.0.11718014/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang" >> "$GITHUB_ENV"
+
+      - name: Install MLC LLM compiler packages
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --pre -U -f https://mlc.ai/wheels mlc-llm-nightly-cpu mlc-ai-nightly-cpu
+          python -c "import mlc_llm, tvm; print('MLC and TVM Python packages are available')"
+          mlc_llm --help
+
+      - name: Validate single Android model configuration
+        working-directory: android/MLCChat
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("mlc-package-config.json").read_text(encoding="utf-8"))
+          models = config.get("model_list", [])
+          assert config.get("device") == "android"
+          assert len(models) == 1, f"Expected exactly one model, got {len(models)}"
+          model = models[0]
+          assert model["model"] == "HF://mlc-ai/Qwen3-1.7B-q4f16_0-MLC"
+          assert model["model_id"] == "Qwen3-1.7B-q4f16_0-MLC"
+          assert model.get("overrides", {}).get("context_window_size") == 2048
+          print("Android model configuration validated")
+          PY
+
+      - name: Compile Android runtime and model library
+        working-directory: android/MLCChat
+        env:
+          MLC_JIT_POLICY: REDO
+        run: |
+          set -euo pipefail
+          mlc_llm package
+          test -f dist/lib/mlc4j/build.gradle
+          test -f dist/lib/mlc4j/output/arm64-v8a/libtvm4j_runtime_packed.so
+          test -f dist/lib/mlc4j/output/tvm4j_core.jar
+          test -f dist/lib/mlc4j/src/main/assets/mlc-app-config.json
+
+      - name: Build signed production APK
+        working-directory: android/MLCChat
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon clean assembleRelease
+          test -s app/build/outputs/apk/release/app-release.apk
+
+      - name: Verify APK signature and identity
+        working-directory: android/MLCChat
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          apksigner verify --verbose --print-certs "$APK"
+          aapt dump badging "$APK" | grep -F "package: name='org.artbuka.localllm'"
+          sha256sum "$APK" | tee "$RUNNER_TEMP/apk-sha256.txt"
+          apksigner verify --verbose "$APK"
+
+      - name: Stage one release APK
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cp android/MLCChat/app/build/outputs/apk/release/app-release.apk release/MLC-Local-AI-Android-Release.apk
+          test "$(find release -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 1
+          sha256sum release/MLC-Local-AI-Android-Release.apk
+
+      - name: Upload signed Android release
+        uses: actions/upload-artifact@v4
+        with:
+          name: MLC-Local-AI-Android-Release
+          path: release/MLC-Local-AI-Android-Release.apk
+          if-no-files-found: error
+          retention-days: 30
