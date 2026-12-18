@@ -74,7 +74,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         chatState = AppViewModel(this.application).ChatState()
-        requestNeededPermissions()
 
         setContent {
             Surface(
