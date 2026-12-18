@@ -70,7 +70,7 @@ fun ChatView(
         TopAppBar(
             title = {
                 Text(
-                    text = "MLCChat: " + chatState.modelName.value.split("-")[0],
+                    text = "Локальный ИИ: " + chatState.modelName.value.split("-")[0],
                     color = MaterialTheme.colorScheme.onPrimary
                 )
             },
@@ -82,7 +82,7 @@ fun ChatView(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.ArrowBack,
-                        contentDescription = "back home page",
+                        contentDescription = "Назад к моделям",
                         tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
@@ -96,7 +96,7 @@ fun ChatView(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Replay,
-                        contentDescription = "reset the chat",
+                        contentDescription = "Начать новый диалог",
                         tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
@@ -160,7 +160,7 @@ fun MessageView(messageData: MessageData, activity: Activity?) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Show as Markdown",
+                            text = "Форматированный текст",
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier
                                 .wrapContentWidth()
