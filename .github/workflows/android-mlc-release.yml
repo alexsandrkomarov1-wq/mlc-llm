@@ -123,10 +123,10 @@ jobs:
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
-          apksigner verify --verbose --print-certs "$APK"
-          aapt dump badging "$APK" | grep -F "package: name='org.artbuka.localllm'"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='org.artbuka.localllm'"
           sha256sum "$APK" | tee "$RUNNER_TEMP/apk-sha256.txt"
-          apksigner verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
 
       - name: Stage one release APK
         run: |
