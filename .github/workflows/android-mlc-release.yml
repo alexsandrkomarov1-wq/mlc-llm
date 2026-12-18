@@ -11,7 +11,7 @@ on:
       - "python/**"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: mlc-android-release
@@ -143,3 +143,14 @@ jobs:
           path: release/MLC-Local-AI-Android-Release.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish permanent APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-build-${{ github.run_number }}
+          name: MLC Local AI Android 1.0.0 (build ${{ github.run_number }})
+          files: release/MLC-Local-AI-Android-Release.apk
+          make_latest: true
+          generate_release_notes: false
+          draft: false
+          prerelease: false
