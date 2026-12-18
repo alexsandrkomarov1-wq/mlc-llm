@@ -39,3 +39,14 @@ Release не считается готовым только потому, что
 ## Лицензия
 
 MLC LLM upstream распространяется по Apache-2.0. Проверьте лицензии конкретных моделей и зависимостей перед распространением собранного APK.
+
+## Secrets for a signed release
+
+Before the first release, add these four repository Actions secrets in GitHub Settings → Secrets and variables → Actions:
+
+- `ANDROID_KEYSTORE_BASE64`: base64 of the dedicated release keystore file.
+- `ANDROID_KEYSTORE_PASSWORD`: keystore password.
+- `ANDROID_KEY_ALIAS`: key alias.
+- `ANDROID_KEY_PASSWORD`: private-key password.
+
+Keep the keystore and passwords in a safe offline backup. Do not commit them to the repository. The same key must be reused for every update of this separate app; a newly generated key would prevent installing an update over the previous release.
