@@ -24,9 +24,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.Divider
@@ -263,7 +261,6 @@ fun MessageView(messageData: MessageData, activity: Activity?) {
 @Composable
 fun SendMessageView(chatState: AppViewModel.ChatState, activity: Activity) {
     val localFocusManager = LocalFocusManager.current
-    val localActivity : MainActivity = activity as MainActivity
     Row(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -276,52 +273,21 @@ fun SendMessageView(chatState: AppViewModel.ChatState, activity: Activity) {
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
-            label = { Text(text = "Input") },
-            modifier = Modifier
-                .weight(9f),
+            label = { Text(text = "Сообщение") },
+            modifier = Modifier.weight(9f),
         )
-        IconButton(
-            onClick = {
-                activity.takePhoto()
-            },
-            modifier = Modifier
-                .aspectRatio(1f)
-                .weight(1f),
-            enabled = (chatState.chatable() && !localActivity.hasImage)
-        ) {
-            Icon(
-                imageVector = Icons.Filled.AddAPhoto,
-                contentDescription = "use camera",
-            )
-        }
-        IconButton(
-            onClick = {
-                activity.pickImageFromGallery()
-            },
-            modifier = Modifier
-                .aspectRatio(1f)
-                .weight(1f),
-            enabled = (chatState.chatable() && !localActivity.hasImage)
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Photo,
-                contentDescription = "select image",
-            )
-        }
         IconButton(
             onClick = {
                 localFocusManager.clearFocus()
                 chatState.requestGenerate(text, activity)
                 text = ""
             },
-            modifier = Modifier
-                .aspectRatio(1f)
-                .weight(1f),
-            enabled = (text != "" && chatState.chatable())
+            modifier = Modifier.aspectRatio(1f).weight(1f),
+            enabled = (text.isNotBlank() && chatState.chatable())
         ) {
             Icon(
                 imageVector = Icons.Filled.Send,
-                contentDescription = "send message",
+                contentDescription = "Отправить сообщение",
             )
         }
     }
